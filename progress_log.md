@@ -358,3 +358,49 @@ Paste a new entry at the bottom at the end of each chat. Newest entry = where I 
 - Execution accuracy vs answer accuracy (Spider/BIRD); empty `all([])` is True.
 
 **Next step:** Step 7 (part 4): eval runner. Run the agent on the dev set (pacing for 15 RPM, subset runs, per-question progress), compute gold with `run_sql`, score with `score_case` and `diagnose`, exclude/re-run `api_error`s, and save results with model name + prompt version. Then the baseline run.
+
+## Entry 7d — Step 7 (part 4): Eval runner + baseline (24 Nov – 3 Dec 2026)
+**Done:**
+- Wrote `eval_run.py`:
+  - `get_gold(case)`: runs gold SQL via `run_sql` (None for refuse cases); raises if gold SQL fails.
+  - `run_case(case)`: gold → `ask(verbose=False)` → `score_case` → `execution_match(case, r.queries, gold_df)` → `diagnose(passed, exec_match)`; returns one row dict (id, split, level, check, status, error, steps, failed_queries, seconds, answer, executed SQL list, model, prompt_hash, passed, reason, exec_match, diagnosis). `api_error` rows get `passed=None`, `diagnosis="excluded"`.
+  - `select_cases(split, ids, limit)`: dev by default; raises on unknown ids.
+  - `run_eval(cases, out_path)`: per-case progress line, request-budget pacing (sleep `4 s × steps − seconds`), stops on daily-quota 429 (`"PerDay"`), raises if no cases selected.
+  - Results saved as JSONL, one line appended per case (checkpointing), `encoding="utf-8"`, `default=str`. File name: `results/<YYYYMMDD_HHMM>_<label>_<prompt_hash>.jsonl`.
+  - `load_results(path)` + `summarise(rows)`: answer accuracy, execution accuracy (answerable only), excluded count, by level, diagnosis counts, failures list.
+  - CLI with argparse: `--split`, `--ids`, `--limit`, `--label`; holdout requires typing "yes".
+- Wrote `show_rows.py`: print chosen rows (diagnosis, executed SQL, answer) from a results file.
+
+**Baseline (prompt 7af2154c, gemini-3.5-flash-lite, dev set):**
+- Answer accuracy 20/20 = 100%; execution accuracy 14/16 = 88%; 0 excluded.
+- 18 correct, 2 pass_unverified. Mostly 3 steps, ~3 s per question; prompt injection = 1 step, no tools.
+
+**Findings:**
+- 100% = ceiling effect: test set too easy, partly selection bias (several cases came from questions the agent already handled in Steps 5–6).
+- `crashes_2010_vs_2011`: real pass_unverified. Agent grouped by year + severity and summed counts in its head to get 13,350; the answer showed a different query than the one the number came from.
+- `deaths_per_fatal_crash_2024`: agent computed the ratio in SQL, yet exec_match = False → likely a false negative in `query_has_gold` (to debug).
+
+**Decisions:**
+- Prompt hash (sha256 of SYSTEM_PROMPT, 8 chars) + human label identify every run.
+- Results are committed to GitHub (evidence for README before/after).
+- Only `api_error` is excluded; `max_steps` / `empty_response` are scored as failures.
+- Step 8 "show SQL" panel must list every executed query from the log.
+
+**Problems solved:**
+- Called `run_sql(case)` instead of `run_case(case)`: read traceback last line first ("incompatible function arguments", invoked with a dict).
+- Case field is `level`, not `difficulty`; `.get()` silently returned None → use `case["level"]`.
+- `select_cases` filtered `c["id"] == split` → 0 cases, "0/0 passed" printed silently → added empty-selection guard.
+- Unknown-id check raised even with an empty set (`raise` not indented under `if missing:`); `args.label` passed as `limit` → keyword arguments in the call.
+- Removed stray `print(PROMPT_HASH)` (would print on import).
+- Paths in commands: relative + forward slashes (backslash escapes like `\2` break Python strings).
+
+**Concepts learned:**
+- Checkpointing; JSONL vs JSON/CSV; append mode.
+- Request-budget pacing vs fixed sleeps; retries as safety net.
+- Reproducible runs: model + prompt hash + saved answers that can be re-scored without the API.
+- Windows default encoding (cp1252) vs UTF-8.
+- argparse; keyword arguments; holdout guard enforced in code.
+- Ceiling effect, selection bias; LLM mental arithmetic as a silent-error risk.
+- Test both sides of every check (the id check had never seen a real typo).
+
+**Next step:** Step 7 (part 5): debug the `deaths_per_fatal_crash_2024` exec_match false negative (`query_has_gold` vs gold SQL, free); add ~6–10 harder dev cases from the data caveats (agg_ tables + SUM, Brisbane region vs LGA, PDO after 2010, multi-year trends, maths that should be done in SQL), verify gold with `check_gold.py`; re-run dev → fix → re-run (before/after); run holdout once. Then Step 8.
