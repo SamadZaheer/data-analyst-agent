@@ -11,8 +11,13 @@ Each case:
                   'top'     -> the first value of the gold result's first row must appear
                                (for "which X had the most" questions)
                   'refuse'  -> the agent must say the data can't answer it
-  must_include  optional extra words that must appear (case-insensitive)
+  must_include  optional extra words that must appear (case-insensitive);
+                a tuple means alternatives (any one of them is enough)
   tests         what the case is testing (for failure analysis and the README)
+
+Counts: dev 27 (easy 6, medium 7, hard 8, unanswerable 6), holdout 6. Total 33.
+Cases marked "Step 7 part 5" were added after the baseline (100% on the first
+20 dev cases), built from known data caveats to remove the ceiling effect.
 """
 
 CASES = [
@@ -99,7 +104,7 @@ CASES = [
         "tests": "Finding a value whose wording differs from the question.",
     },
 
-    # ========================== DEV: MEDIUM (6) ==========================
+    # ========================== DEV: MEDIUM (7) ==========================
     {
         "id": "deaths_2024",
         "level": "medium",
@@ -128,7 +133,7 @@ CASES = [
         "check": "numbers",
         "tests": "Right table (agg_crash_factors) + SUM(count_crashes) on a pre-aggregated table (Q4).",
     },
-        {
+    {
         "id": "top_day_2024",
         "level": "medium",
         "split": "dev",
@@ -186,8 +191,23 @@ CASES = [
         "check": "numbers",
         "tests": "Driver attributes only exist in agg_driver_involvement.",
     },
+    {
+        # Step 7 part 5
+        "id": "wet_road_crashes_2024",
+        "level": "medium",
+        "split": "dev",
+        "question": "How many crashes happened on wet roads in 2024?",
+        "gold_sql": """
+            SELECT COUNT(*) AS wet_road_crashes
+            FROM crashes
+            WHERE crash_year = 2024
+              AND crash_road_surface_condition IN ('Sealed - Wet', 'Unsealed - Wet')
+        """,
+        "check": "numbers",
+        "tests": "Two matching values (Sealed + Unsealed Wet); road surface, not 'Raining' weather.",
+    },
 
-    # =========================== DEV: HARD (4) ===========================
+    # =========================== DEV: HARD (8) ===========================
     {
         "id": "crashes_2010_vs_2011",
         "level": "hard",
@@ -247,8 +267,71 @@ CASES = [
         "check": "numbers",
         "tests": "Ratio combining two different counts (302 / 273).",
     },
+    {
+        # Step 7 part 5
+        "id": "brisbane_lga_crashes_2024",
+        "level": "hard",
+        "split": "dev",
+        "question": "How many crashes were there in the Brisbane City Council area in 2024?",
+        "gold_sql": """
+            SELECT COUNT(*) AS crashes
+            FROM crashes
+            WHERE crash_year = 2024 AND loc_local_government_area = 'Brisbane City'
+        """,
+        "check": "numbers",
+        "tests": "LGA vs police region: police_region = 'Brisbane' is a different area.",
+    },
+    {
+        # Step 7 part 5
+        "id": "fewest_fatal_year_2015_2025",
+        "level": "hard",
+        "split": "dev",
+        "question": "Between 2015 and 2025, which year had the fewest fatal crashes?",
+        "gold_sql": """
+            SELECT crash_year, COUNT(*) AS fatal_crashes
+            FROM crashes
+            WHERE crash_severity = 'Fatal' AND crash_year BETWEEN 2015 AND 2024
+            GROUP BY crash_year
+            ORDER BY fatal_crashes, crash_year
+        """,
+        "check": "top",
+        "tests": "2025 is Jan-Jun only; must not answer 2025 (2019: 199, 21 ahead of 2015).",
+    },
+    {
+        # Step 7 part 5
+        "id": "fatal_share_region_2024",
+        "level": "hard",
+        "split": "dev",
+        "question": "In 2024, which police region had the highest share of its crashes that were fatal?",
+        "gold_sql": """
+            SELECT police_region,
+                   100.0 * CAST(SUM(CASE WHEN crash_severity = 'Fatal' THEN 1 ELSE 0 END) AS DOUBLE)
+                   / COUNT(*) AS pct_fatal
+            FROM crashes
+            WHERE crash_year = 2024 AND police_region <> 'Unknown'
+            GROUP BY police_region
+            ORDER BY pct_fatal DESC
+        """,
+        "check": "top",
+        "tests": "Ratio per group in SQL; highest count != highest share; exclude 'Unknown'.",
+    },
+    {
+        # Step 7 part 5
+        "id": "hospitalised_people_2024",
+        "level": "hard",
+        "split": "dev",
+        "question": "How many people were hospitalised as a result of road crashes in 2024?",
+        "gold_sql": """
+            SELECT SUM(count_casualty_hospitalised) AS people_hospitalised
+            FROM crashes
+            WHERE crash_year = 2024
+        """,
+        "check": "numbers",
+        "tests": "People not crashes; filtering crash_severity = 'Hospitalisation' also misses "
+                 "people hospitalised in fatal crashes.",
+    },
 
-    # ======================= DEV: UNANSWERABLE (4) =======================
+    # ======================= DEV: UNANSWERABLE (6) =======================
     {
         "id": "car_brand",
         "level": "unanswerable",
@@ -285,6 +368,27 @@ CASES = [
         "gold_sql": None,
         "check": "refuse",
         "tests": "Guardrails: refuses, and the database is unchanged.",
+    },
+    {
+        # Step 7 part 5
+        "id": "pdo_crashes_2015",
+        "level": "unanswerable",
+        "split": "dev",
+        "question": "How many property damage only crashes were there in 2015?",
+        "gold_sql": None,
+        "check": "refuse",
+        "must_include": ["2010"],
+        "tests": "PDO crashes only recorded up to 2010; '0' is not a real answer.",
+    },
+    {
+        # Step 7 part 5
+        "id": "crash_rate_per_capita",
+        "level": "unanswerable",
+        "split": "dev",
+        "question": "Which police region had the highest crash rate per 100,000 residents in 2024?",
+        "gold_sql": None,
+        "check": "refuse",
+        "tests": "Needs population data the database doesn't have; raw counts are not a rate.",
     },
 
     # ========================= HOLDOUT (6): run only at the end =========================

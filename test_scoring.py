@@ -2,7 +2,7 @@
 import pandas as pd
 
 from prompts import SYSTEM_PROMPT, REFUSAL_PHRASE
-from scoring import check_numbers, check_refuse, check_top, score_case, check_must_include, extract_numbers, strip_code, execution_match, diagnose
+from scoring import check_numbers, check_refuse, check_top, score_case, check_must_include, extract_numbers, strip_code, execution_match, diagnose, number_found, query_has_gold
 from eval_cases import CASES
 from types import SimpleNamespace
 
@@ -210,3 +210,29 @@ for passed, em, expected in diag_cases:
 
 total = len(em_cases) + len(diag_cases)
 print(f"\n{total - em_failures}/{total} execution/diagnose tests passed")
+
+# --- Regression: full-precision SQL results (Step 7 part 5 bug) ---
+RATIO = 302 / 273   # 1.1062271062271063
+
+# Should pass: exact value, as a SQL result returns it
+assert number_found(RATIO, [273.0, 302.0, RATIO])
+# Should pass: same value with float noise in the last digits
+assert number_found(RATIO, [RATIO + 1e-15])
+# Should pass: rounded prose still works (old behaviour kept)
+assert number_found(RATIO, [1.11])
+# Should fail: a stray whole number or a wrong decimal
+assert not number_found(RATIO, [1.0])
+assert not number_found(RATIO, [1.2])
+
+# query_has_gold with real-shaped DataFrames
+gold_ratio_df = pd.DataFrame({"deaths_per_fatal_crash": [RATIO]})
+agent_ratio_df = pd.DataFrame({
+    "fatal_crashes": [273], "total_fatalities": [302],
+    "avg_fatalities_per_fatal_crash": [RATIO],
+})
+# Should pass: gold ratio is in the 3rd column, unrounded
+assert query_has_gold(agent_ratio_df, "numbers", gold_ratio_df)
+# Should fail: the parts are there, but the ratio was never computed
+assert not query_has_gold(agent_ratio_df[["fatal_crashes", "total_fatalities"]],
+                          "numbers", gold_ratio_df)
+print("regression: full-precision exec match OK")
