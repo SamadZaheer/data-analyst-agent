@@ -114,7 +114,7 @@ def run_eval(cases, out_path):
     return rows
 
 def load_results(path):
-    """Read a saved JSONL results file back intoa list of row dicts."""
+    """Read a saved JSONL results file back into a list of row dicts."""
     with Path(path).open(encoding="utf-8") as f:
         return [json.loads(line) for line in f if line.strip()]
 
