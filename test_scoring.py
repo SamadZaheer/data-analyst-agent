@@ -1,6 +1,6 @@
 """Unit tests for scoring.py"""
 import pandas as pd
-
+import numpy as np
 from prompts import SYSTEM_PROMPT, REFUSAL_PHRASE
 from scoring import check_numbers, check_refuse, check_top, score_case, check_must_include, extract_numbers, strip_code, execution_match, diagnose, number_found, query_has_gold
 from eval_cases import CASES
@@ -236,3 +236,10 @@ assert query_has_gold(agent_ratio_df, "numbers", gold_ratio_df)
 assert not query_has_gold(agent_ratio_df[["fatal_crashes", "total_fatalities"]],
                           "numbers", gold_ratio_df)
 print("regression: full-precision exec match OK")
+
+# --- Regression: DuckDB FLOAT is 32-bit (~7 significant digits) ---
+RATIO_F32 = float(np.float32(RATIO))   # 1.106227159500122, as a ::FLOAT query returns it
+assert number_found(RATIO, [RATIO_F32])
+# Should still fail: a wrong value at 3 decimal places
+assert not number_found(RATIO, [1.107])
+print("regression: FLOAT precision exec match OK")
