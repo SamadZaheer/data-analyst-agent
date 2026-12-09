@@ -452,7 +452,9 @@ CASES = [
         """,
         "check": "numbers",
         "must_include": [("June", "Jun", "first half")],
-        "tests": "Partial year: must compare Jan-Jun with Jan-Jun, not a full year with half a year.",
+        "tests": "Partial year: must compare Jan-Jun with Jan-Jun, not a full year with half a year. "
+                 "Note (written before the holdout run): the prompt's partial-year rule covers this, "
+                 "so a pass is not fully independent evidence.",
     },
     {
         "id": "fatigue_deaths_2024",

@@ -404,3 +404,50 @@ Paste a new entry at the bottom at the end of each chat. Newest entry = where I 
 - Test both sides of every check (the id check had never seen a real typo).
 
 **Next step:** Step 7 (part 5): debug the `deaths_per_fatal_crash_2024` exec_match false negative (`query_has_gold` vs gold SQL, free); add ~6–10 harder dev cases from the data caveats (agg_ tables + SUM, Brisbane region vs LGA, PDO after 2010, multi-year trends, maths that should be done in SQL), verify gold with `check_gold.py`; re-run dev → fix → re-run (before/after); run holdout once. Then Step 8.
+
+## Entry 7e — Step 7 (part 5): Scorer fixes, harder cases, prompt fix, holdout (3–9 Dec 2026)
+**Done:**
+- Debugged the `deaths_per_fatal_crash_2024` exec_match false negative with a repro script (`debug_exec.py`, since deleted).
+- Fixed 3 scorer bugs in `number_found`, each with a regression test in `test_scoring.py`:
+  1. Full-precision SQL values were never compared, only rounded versions of gold → added an exact `math.isclose` match.
+  2. DuckDB `FLOAT` is 32-bit (~7 digits) → `rel_tol` loosened from 1e-9 to 1e-6.
+  3. Rounding to 4+ decimal places was rejected → now accepts 1–6 places (whole numbers only if |value| ≥ 10).
+- Test set: removed 3 overlapping cases, added 7 harder ones built from data caveats (wet roads, Brisbane LGA vs region, fewest fatal year with partial 2025, fatal share by region, hospitalised people, PDO 2015, crash rate per capita). Now 33 cases (dev 27: 6 easy / 7 medium / 8 hard / 6 unanswerable; holdout 6).
+- `verify_new_cases.py`: second-method checks and "the trap gives a different number" checks for every new case. All confirmed.
+- Error analysis on the harder baseline → two patterns: (A) naive answer first, caveat second (3 cases); (B) arithmetic done in the model's head (2 cases).
+- Prompt `f9f8f754`: caveats rewritten as actions that change the answer, "first sentence must reflect the caveat", conflicting "mention caveats" wording removed, "do all arithmetic in SQL" rule. No test questions used as examples (to avoid overfitting or leaking holdout answers).
+- `rescore.py`: re-scores saved results with the current scorer (re-runs saved SQL; no API, never edits files).
+- Ran the dev set twice with the new prompt (noise check), then the holdout once.
+
+**Results (all re-scored with the final scorer):**
+
+| Run | Answer acc. | Execution acc. |
+|---|---|---|
+| Dev, old prompt `7af2154c` | 26/27 (96%) | 18/21 (86%) |
+| Dev, new prompt run 1 | 26/27 (96%) | 20/21 (95%) |
+| Dev, new prompt run 2 | 26/27 (96%) | 20/21 (95%) |
+| Holdout, new prompt | 6/6 | 5/5 |
+
+- Headlines leading with a misleading number: 3 → 0 (checked by reading the answers; the scorer can't see this).
+- Remaining failure: `pdo_crashes_2015`. Behaviour is correct (says PDO isn't recorded after 2010, no "0") but it doesn't use the exact refusal sentence. Deliberately not tuned further (overfitting risk).
+
+**Decisions:**
+- Re-score all old runs whenever the scorer changes, so comparisons use the same "marking key".
+- Fix the scorer only when a human examiner would clearly mark the answer correct.
+- Holdout run once; note about `fatal_2025_vs_2024` overlapping the partial-year rule committed before the run.
+- Report the holdout modestly (small sample).
+
+**Observations for Step 8:**
+- The agent sometimes shows SQL it never ran (wet roads: showed `LIKE '%Wet'`, ran a GROUP BY). The "show SQL" panel must come from the execution log, never from the model's answer.
+- Free-tier latency varies a lot (3 s to 57 s per question), so the app needs a visible "thinking" indicator.
+
+**Known scorer limitations (for the README):** matches words, not meaning (e.g. the `fewest` baseline answer led with 2025 but passed); numbers written as words don't match; paraphrased refusals fail by design.
+
+**Concepts learned:**
+- Measurement bugs vs model bugs; reused helpers break when their hidden assumptions change (rounded prose vs full-precision SQL).
+- Float precision: FLOAT (32-bit) vs DOUBLE (64-bit); compare floats with a tolerance.
+- Ceiling effect; adversarial test design from known failure modes; a trap must change the answer.
+- Conflicting prompt instructions; abstract rules vs concrete actions.
+- Noise between identical runs; re-scoring for a fair before/after; holdout discipline; writing caveats down before seeing results.
+
+**Next step:** Step 8: Streamlit interface (chat box, answer, "show SQL and steps" from the execution log, chart where it makes sense, example questions).
