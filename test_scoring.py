@@ -243,3 +243,8 @@ assert number_found(RATIO, [RATIO_F32])
 # Should still fail: a wrong value at 3 decimal places
 assert not number_found(RATIO, [1.107])
 print("regression: FLOAT precision exec match OK")
+
+# --- Regression: more decimal places must not fail ---
+assert number_found(RATIO, [1.1062])        # 4 places, correct
+assert not number_found(RATIO, [1.1063])    # 4 places, wrong digit
+print("regression: 4+ decimal places OK")

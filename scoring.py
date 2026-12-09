@@ -29,15 +29,16 @@ def gold_numbers(df: pd.DataFrame) -> list[float]:
     return nums
 
 def number_found(gold: float, found: list[float]) -> bool:
-    """Integers must match exactly. Decimals may be rounded to 1-3 places, or to a
-    whole number only if the value is 10 or more (so a stray '1' can't match 1.106)."""
+    """Integers must match exactly. Decimals match at full precision (e.g. a SQL
+    result) or rounded to 1-6 places; rounding to a whole number only counts if
+    the value is 10 or more (so a stray '1' can't match 1.106)."""
     if gold == int(gold):
         return gold in found
     # Full precision (SQL results aren't rounded); 1e-6 allows DuckDB FLOAT
     # (32-bit, ~7 significant digits) as well as DOUBLE
     if any(math.isclose(gold, n, rel_tol=1e-6) for n in found):
         return True
-    places = (0, 1, 2, 3) if abs(gold) >= 10 else (1, 2, 3)
+    places = range(0, 7) if abs(gold) >= 10 else range(1, 7)
     return any(round(gold, d) == n for d in places for n in found)
 
 def check_numbers(answer: str, gold_df: pd.DataFrame) -> tuple[bool, str]:
