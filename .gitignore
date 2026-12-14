@@ -6,8 +6,9 @@
 .streamlit/secrets.toml
 
 # Data and database files (rebuilt by the data-loading script)
-data/
+data/raw/
 *.duckdb
+!data/crashes.duckdb
 *.duckdb.wal
 
 # Python cache
