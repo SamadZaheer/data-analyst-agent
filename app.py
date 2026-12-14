@@ -4,6 +4,19 @@ from agent import ask
 import altair as alt
 import pandas as pd
 
+EXAMPLES = [
+    "How many fatal crashes were there in 2024?",
+    "How many fatal crashes were there each year from 2015 to 2024?",
+    "How many crashes were there in each police region in 2024?",
+    "Which day of the week had the most crashes in 2024?",
+    "Which car brand is involved in the most crashes?",
+]
+
+STATUS_NOTES = {
+    "max_steps": "The agent reached its step limit before finishing, so this answer may be incomplete. Try a narrower question.",
+    "empty_response": "The model returned an empty reply. Please try asking again.",
+}
+
 st.set_page_config(page_title="QLD Road Crash Data Agent", page_icon="🚦")
 
 st.title("Queensland Road Crash Data Agent")
@@ -61,6 +74,35 @@ def show_chart(result):
     st.altair_chart(chart)
     st.caption("Chart drawn from the last query's result. Read any caveats in the answer above.")
 
+picked = None
+
+with st.sidebar:
+    st.header("Try an example")
+    for ex in EXAMPLES:
+        if st.button(ex):
+            picked = ex
+
+    st.header("About the data")
+    st.markdown(
+        "- **Source:** Queensland road crash data, Department of Transport and Main Roads "
+        "([data.qld.gov.au](https://www.data.qld.gov.au)), licensed under CC BY 4.0.\n"
+        "- **2025** covers January to June only.\n"
+        "- **Property-damage-only** crashes are recorded only up to 2010.\n"
+        "- **Fatal crashes are not deaths:** one fatal crash can kill several people.\n"
+        "- **Police regions** (e.g. Brisbane) are not council areas (e.g. Brisbane City)."
+    )
+
+    st.header("How it works")
+    st.markdown(
+        "Each question is answered on its own, so follow-ups like *\"and in 2023?\"* "
+        "won't work. Ask the full question instead.\n\n"
+        "Runs on a free AI tier: answers can take up to a minute, and there's a daily limit."
+    )
+
+    if st.button("Clear chat"):
+        st.session_state.messages = []
+        st.rerun()
+
 def show_details(result):
     """The evidence panel: every query our code actually ran, from the execution log."""
     n = len(result.queries)
@@ -94,10 +136,17 @@ def show_details(result):
 
 
 def show_assistant(result):
-    """Draw one agent answer: prose first, then the evidence panel."""
+    """Draw one agent answer: prose (or error), status note, chart, evidence panel."""
     answer = strip_code(result.answer or "").strip()
-    st.markdown(answer or "_No answer was returned._")
-    show_chart(result)
+
+    if result.status == "api_error":
+        st.error(answer or "Something went wrong calling the AI model. Please try again later.")
+    else:
+        st.markdown(answer or "_No answer was returned._")
+        if result.status in STATUS_NOTES:
+            st.warning(STATUS_NOTES[result.status])
+        show_chart(result)
+
     show_details(result)
 
 
@@ -109,7 +158,8 @@ for msg in st.session_state.messages:
         else:
             show_assistant(msg["result"])
 
-question = st.chat_input("e.g. How many fatal crashes were there in 2024?")
+typed = st.chat_input("e.g. How many fatal crashes were there in 2024?")
+question = typed or picked
 
 if question:
     st.session_state.messages.append({"role": "user", "content": question})
