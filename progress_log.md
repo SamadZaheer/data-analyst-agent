@@ -495,3 +495,34 @@ Paste a new entry at the bottom at the end of each chat. Newest entry = where I 
 - Shared free quota on a public app: check the daily-limit message.
 
 **Next step:** Step 9: Deploy on Streamlit Community Cloud.
+
+## Entry 9 — Step 9: Deployed on Streamlit Community Cloud (14–15 Dec 2026)
+**Done:**
+- App live at a public link on Streamlit Community Cloud (`qld-crash-agent`), deployed from the personal GitHub repo (`main`, `app.py`, Python 3.13). All four checks pass on mobile: 273 answer, line chart, refusal sentence, SQL panel.
+- Database shipped by committing `data/crashes.duckdb` (20.2 MB, no .wal). `.gitignore`: `data/` → `data/raw/`, plus `!data/crashes.duckdb` exception after `*.duckdb`.
+- `.gitattributes` (`* text=auto`, `*.duckdb binary`) committed for the first time: it had only ever existed locally.
+- `requirements.txt` pinned to exact versions: altair 6.3.0, duckdb 1.5.5, google-genai 2.25.0, pandas 3.0.6, python-dotenv 1.2.3, streamlit 1.64.0. Verified with `pip install -r requirements.txt` (all "already satisfied").
+- API key bridge in `app.py`: if `GEMINI_API_KEY` isn't in the environment, copy it from `st.secrets` before `from agent import ask`. `agent.py` stays Streamlit-free. Cloud secret set in Advanced settings (TOML, quoted).
+- Cloud path tested locally before deploying: renamed `.env` → `.env.off`, temporary `.streamlit/secrets.toml`, app worked; then restored `.env` and deleted the test secrets file.
+- Quota protection in `app.py`: `MAX_QUESTIONS_PER_SESSION = 10` (counter `questions_asked` in session_state, not reset by Clear chat), `MAX_QUESTION_CHARS = 300` (`chat_input(max_chars=...)`), input and example buttons disabled at the limit, enforcement also in `question = None if limit_reached else ...`, info note after the limit, sidebar caption. Tested with the limit set to 2.
+
+**Decisions:**
+- Database: commit the prebuilt file (option A) rather than rebuild in the cloud (slow cold starts, memory risk on ~1 GB RAM, depends on data.qld.gov.au), Parquet, or GitHub Releases (cleaner, but unnecessary at 20 MB). `load_data.py` stays the source of truth; the .duckdb is a build artifact. Commit it only when the data actually changes.
+- Pin direct dependencies only (not `pip freeze`: Windows-only packages break on Linux).
+- Explicit secrets bridge instead of relying on Streamlit copying root-level secrets to env vars (removes the import-timing doubt).
+- Per-session cap accepted as a deterrent only (a refresh resets it); real protection would need auth + per-user limits.
+
+**Problems solved:**
+- App spun forever with empty logs on the work laptop: the work network blocks Streamlit's WebSocket connection. It works on the phone (mobile data). Test/demo from personal devices; keep a demo video as backup (Step 10).
+- `git check-ignore -v` prints the matching rule even for `!` exceptions: a `!` rule match = NOT ignored.
+- `disabled=limit_reached` landed on the Clear chat button with label `ex`: the loop variable still held the last example → duplicate button (DuplicateElementId) and Clear chat gone. Fixed.
+
+**Concepts learned:**
+- Deploy = the server clones the repo; anything gitignored doesn't arrive.
+- Build artifacts vs source; file-format compatibility (DuckDB version ↔ database file); reproducibility through pinning.
+- `.gitignore` (what Git ignores) vs `.gitattributes` (how Git handles tracked files); CRLF vs LF; can't un-ignore a file inside an ignored folder.
+- Config from environment variables (12-factor): `.env` locally, platform secret store in production, adapter at the entry point. dotenv quotes optional; TOML quotes required.
+- Free-tier limits: ~1 GB RAM, sleep after 12 h without traffic, shared daily API quota (~100–150 questions/day, shared with eval runs).
+- Python loop variables survive the loop; defence in depth in the UI (disabled widgets + code check).
+
+**Next step:** Step 10: README (what it does, architecture diagram, how the loop works, eval results, limitations), demo video/GIF, add to portfolio site.
