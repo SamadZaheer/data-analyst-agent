@@ -1,7 +1,16 @@
+import os
 import altair as alt
 import pandas as pd
 import streamlit as st
 
+# API key: comes from .env locally (agent.py loads it), from Streamlit secrets in the cloud.
+# Must run BEFORE importing agent, because agent.py creates the Gemini client on import.
+if not os.environ.get("GEMINI_API_KEY"):
+    try:
+        os.environ["GEMINI_API_KEY"] = st.secrets["GEMINI_API_KEY"]
+    except Exception:
+        pass  # no secrets file (normal locally): agent.py will load .env instead
+    
 from agent import ask
 from scoring import strip_code
 
