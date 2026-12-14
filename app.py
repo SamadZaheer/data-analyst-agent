@@ -10,11 +10,14 @@ if not os.environ.get("GEMINI_API_KEY"):
         os.environ["GEMINI_API_KEY"] = st.secrets["GEMINI_API_KEY"]
     except Exception:
         pass  # no secrets file (normal locally): agent.py will load .env instead
-    
+
 from agent import ask
 from scoring import strip_code
 
 # ---------- Constants ----------
+
+MAX_QUESTIONS_PER_SESSION = 10   # per browser session; protects the shared free quota
+MAX_QUESTION_CHARS = 300         # real questions are short; long inputs cost tokens
 
 EXAMPLES = [
     "How many fatal crashes were there in 2024?",
@@ -140,6 +143,11 @@ st.caption(
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
+if "questions_asked" not in st.session_state:
+    st.session_state.questions_asked = 0
+
+limit_reached = st.session_state.questions_asked >= MAX_QUESTIONS_PER_SESSION
+
 # ---------- Sidebar ----------
 
 picked = None
@@ -147,7 +155,7 @@ picked = None
 with st.sidebar:
     st.header("Try an example")
     for ex in EXAMPLES:
-        if st.button(ex):
+        if st.button(ex, disabled=limit_reached):
             picked = ex
 
     st.header("About the data")
@@ -166,6 +174,7 @@ with st.sidebar:
         "won't work. Ask the full question instead.\n\n"
         "Runs on a free AI tier: answers can take up to a minute, and there's a daily limit."
     )
+    st.caption(f"Free demo: up to {MAX_QUESTIONS_PER_SESSION} questions per visit.")
 
     if st.button("Clear chat"):
         st.session_state.messages = []
@@ -181,10 +190,15 @@ for msg in st.session_state.messages:
         else:
             show_assistant(msg["result"])
 
-typed = st.chat_input("e.g. How many fatal crashes were there in 2024?")
-question = typed or picked
+typed = st.chat_input(
+    "e.g. How many fatal crashes were there in 2024?",
+    max_chars=MAX_QUESTION_CHARS,
+    disabled=limit_reached,
+)
+question = None if limit_reached else (typed or picked)
 
 if question:
+    st.session_state.questions_asked += 1
     st.session_state.messages.append({"role": "user", "content": question})
     with st.chat_message("user"):
         st.markdown(question)
@@ -195,3 +209,9 @@ if question:
         show_assistant(result)
 
     st.session_state.messages.append({"role": "assistant", "result": result})
+
+if st.session_state.questions_asked >= MAX_QUESTIONS_PER_SESSION:
+    st.info(
+        f"You've reached the limit of {MAX_QUESTIONS_PER_SESSION} questions for this visit. "
+        "This demo runs on a free API tier shared by all visitors, so thanks for understanding!"
+    )
