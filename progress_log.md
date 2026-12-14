@@ -451,3 +451,47 @@ Paste a new entry at the bottom at the end of each chat. Newest entry = where I 
 - Noise between identical runs; re-scoring for a fair before/after; holdout discipline; writing caveats down before seeing results.
 
 **Next step:** Step 8: Streamlit interface (chat box, answer, "show SQL and steps" from the execution log, chart where it makes sense, example questions).
+
+## Entry 8 — Step 8: Streamlit interface (11–14 Dec 2026)
+**Done:**
+- Wrote `app.py` (`streamlit run app.py`): chat interface over the existing `ask()`; `agent.py` has no Streamlit code, so the app and the eval runner share one code path.
+- Chat history in `st.session_state` (stores the full `AgentResult` per answer); one `show_assistant(result)` draws both new and old answers.
+- Answer prose shown with `strip_code()` (same function as the scorer), so the model's own SQL is hidden.
+- "Show SQL and steps" expander built from the execution log (`result.queries`): summary line (model requests, failed/suspicious queries, seconds, status), then each query with ✅/⚠️/❌, SQL (`st.code`, wrapped), result table, or error/warning.
+- Rule-based charts (`pick_chart_data` + `show_chart`, Altair): last successful query with rows; exactly 2 columns, 2–50 rows, numeric value column; numeric label → line chart (ordinal x), text label → horizontal bars; row order kept from the SQL (`sort=None`); readable axis titles via `nice()`; caption pointing to the answer's caveats.
+- Sidebar: 5 example question buttons (simple, line chart, bar chart, day of week, unanswerable car brand), data notes incl. CC BY 4.0 attribution and caveats, "How it works" (single-turn, free-tier speed/limit), Clear chat.
+- Status handling: `api_error` → red error box with the friendly message; `max_steps` / `empty_response` → warning note; SQL panel shown in every case.
+- Added `altair` to `requirements.txt`. Final tidy: imports → constants → functions → page.
+
+**Tests (all passed):**
+- 273 / 302 answers; history persists across questions.
+- "Toowomba" typo → 3 queries (suburbs → LGA → severity), 450 crashes in Toowoomba Region; correction not mentioned in the answer (silent substitution, for README limitations).
+- Speeding fine → refusal sentence, "No SQL was run".
+- Crashes per police region 2024 sum to 14,358 = Step 3 `agg_crash_factors` total (reconciles).
+- Fatal crashes 2015–2024 → line chart; single-number answers and refusals → no chart.
+- `api_error` tested without quota: temporary wrong model name → 404 → "problem in the app" error box; restored and verified with `git diff agent.py`.
+
+**Decisions:**
+- Single-turn: each question is independent (eval measured single questions; fewer tokens; reproducible). Follow-ups are a known limitation, stated in the sidebar.
+- Hide the model's SQL in the UI instead of changing the prompt: prompt hash unchanged, so eval results still describe the app.
+- Chart choice by deterministic rule, not by the LLM (free, predictable, testable). An agent-chosen chart tool stays a Version 2 option.
+- Keep Altair's default label rotation (handles long year ranges).
+- Every directly imported library goes in `requirements.txt`.
+
+**Problems solved / notes:**
+- No "Rerun" prompt after editing: it only appears if you save while the app is running; a restart loads new code anyway.
+- Ctrl+C stops the Streamlit server; closing the tab doesn't. Reruns redraw from `session_state` and don't call the API.
+
+**Concepts learned:**
+- Streamlit's execution model: the whole script re-runs on every interaction; `st.session_state` survives reruns; `st.button` is True only on the run triggered by the click.
+- Thin UI layer over a testable core; execution log as the audit trail (don't trust the model's account).
+- Model output rendered as Markdown with HTML disabled (another guardrail layer).
+- Hidden dependencies and "works on my machine"; `git diff` before committing.
+
+**For Step 9:**
+- The DuckDB file and `data/` are gitignored, so the cloud app has no database: decide how to build or ship it (raw CSVs are 213 MB).
+- API key from Streamlit secrets instead of `.env`.
+- Pin versions in `requirements.txt`.
+- Shared free quota on a public app: check the daily-limit message.
+
+**Next step:** Step 9: Deploy on Streamlit Community Cloud.

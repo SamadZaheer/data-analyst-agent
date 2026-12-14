@@ -1,8 +1,11 @@
-import streamlit as st
-from scoring import strip_code
-from agent import ask
 import altair as alt
 import pandas as pd
+import streamlit as st
+
+from agent import ask
+from scoring import strip_code
+
+# ---------- Constants ----------
 
 EXAMPLES = [
     "How many fatal crashes were there in 2024?",
@@ -17,17 +20,8 @@ STATUS_NOTES = {
     "empty_response": "The model returned an empty reply. Please try asking again.",
 }
 
-st.set_page_config(page_title="QLD Road Crash Data Agent", page_icon="🚦")
+# ---------- Display helpers ----------
 
-st.title("Queensland Road Crash Data Agent")
-st.caption(
-    "Ask a question in plain English. An AI agent reads the database schema, "
-    "writes and runs read-only SQL on Queensland road crash data (TMR, "
-    "data.qld.gov.au), checks the result, and answers."
-)
-
-if "messages" not in st.session_state:
-    st.session_state.messages = []
 
 def pick_chart_data(result):
     """Return (df, x, y, kind) if the last result is chartable, else None."""
@@ -46,6 +40,7 @@ def pick_chart_data(result):
 
     kind = "line" if pd.api.types.is_numeric_dtype(df[x]) else "bar"
     return df.dropna(), x, y, kind
+
 
 def nice(col):
     """crash_count -> 'Crash count' for axis titles."""
@@ -74,34 +69,6 @@ def show_chart(result):
     st.altair_chart(chart)
     st.caption("Chart drawn from the last query's result. Read any caveats in the answer above.")
 
-picked = None
-
-with st.sidebar:
-    st.header("Try an example")
-    for ex in EXAMPLES:
-        if st.button(ex):
-            picked = ex
-
-    st.header("About the data")
-    st.markdown(
-        "- **Source:** Queensland road crash data, Department of Transport and Main Roads "
-        "([data.qld.gov.au](https://www.data.qld.gov.au)), licensed under CC BY 4.0.\n"
-        "- **2025** covers January to June only.\n"
-        "- **Property-damage-only** crashes are recorded only up to 2010.\n"
-        "- **Fatal crashes are not deaths:** one fatal crash can kill several people.\n"
-        "- **Police regions** (e.g. Brisbane) are not council areas (e.g. Brisbane City)."
-    )
-
-    st.header("How it works")
-    st.markdown(
-        "Each question is answered on its own, so follow-ups like *\"and in 2023?\"* "
-        "won't work. Ask the full question instead.\n\n"
-        "Runs on a free AI tier: answers can take up to a minute, and there's a daily limit."
-    )
-
-    if st.button("Clear chat"):
-        st.session_state.messages = []
-        st.rerun()
 
 def show_details(result):
     """The evidence panel: every query our code actually ran, from the execution log."""
@@ -150,7 +117,54 @@ def show_assistant(result):
     show_details(result)
 
 
-# Redraw the conversation so far (remember: the whole script re-runs every time)
+# ---------- Page ----------
+
+st.set_page_config(page_title="QLD Road Crash Data Agent", page_icon="🚦")
+
+st.title("Queensland Road Crash Data Agent")
+st.caption(
+    "Ask a question in plain English. An AI agent reads the database schema, "
+    "writes and runs read-only SQL on Queensland road crash data (TMR, "
+    "data.qld.gov.au), checks the result, and answers."
+)
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+# ---------- Sidebar ----------
+
+picked = None
+
+with st.sidebar:
+    st.header("Try an example")
+    for ex in EXAMPLES:
+        if st.button(ex):
+            picked = ex
+
+    st.header("About the data")
+    st.markdown(
+        "- **Source:** Queensland road crash data, Department of Transport and Main Roads "
+        "([data.qld.gov.au](https://www.data.qld.gov.au)), licensed under CC BY 4.0.\n"
+        "- **2025** covers January to June only.\n"
+        "- **Property-damage-only** crashes are recorded only up to 2010.\n"
+        "- **Fatal crashes are not deaths:** one fatal crash can kill several people.\n"
+        "- **Police regions** (e.g. Brisbane) are not council areas (e.g. Brisbane City)."
+    )
+
+    st.header("How it works")
+    st.markdown(
+        "Each question is answered on its own, so follow-ups like *\"and in 2023?\"* "
+        "won't work. Ask the full question instead.\n\n"
+        "Runs on a free AI tier: answers can take up to a minute, and there's a daily limit."
+    )
+
+    if st.button("Clear chat"):
+        st.session_state.messages = []
+        st.rerun()
+
+# ---------- Conversation ----------
+
+# Redraw the conversation so far (the whole script re-runs on every interaction)
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         if msg["role"] == "user":
@@ -171,4 +185,4 @@ if question:
             result = ask(question, verbose=False)
         show_assistant(result)
 
-    st.session_state.messages.append({"role": "assistant", "result": result})            
+    st.session_state.messages.append({"role": "assistant", "result": result})
