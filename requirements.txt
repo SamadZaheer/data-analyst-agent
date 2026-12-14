@@ -1,6 +1,6 @@
-   google-genai
-   streamlit
-   pandas
-   duckdb
-   python-dotenv
-   altair
+altair==6.3.0
+duckdb==1.5.5
+google-genai==2.25.0
+pandas==3.0.6
+python-dotenv==1.2.3
+streamlit==1.64.0
