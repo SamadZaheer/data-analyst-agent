@@ -178,7 +178,7 @@ The layers overlap on purpose (defence in depth):
 - **Pinned versions, system prompt in its own file.** Every evaluation run is saved with the model name and
   a hash of the system prompt, so a result can always be traced back to the exact prompt that produced it.
 
-  ## Limitations
+## Limitations
 
 **Agent behaviour**
 - **Silent corrections.** The agent sometimes fixes or reinterprets a question without saying so. For example,
@@ -209,7 +209,7 @@ The layers overlap on purpose (defence in depth):
 - **Don't enter personal information.** Questions are sent to the Gemini API free tier, where Google may use
   inputs to improve its models.
 
-  ## Data
+## Data
 
 Queensland road crash data from the **Department of Transport and Main Roads**, published on
 [data.qld.gov.au](https://www.data.qld.gov.au/) under
