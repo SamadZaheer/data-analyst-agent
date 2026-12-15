@@ -7,7 +7,9 @@ exact queries it ran and a chart.
 **▶ Live app:** <https://qld-crash-agent.streamlit.app/>  
 *Free-tier hosting: 10 questions per visit, and the app may take a moment to wake up if nobody has used it recently.*
 
-<!-- Demo GIF goes here (Step 10, part 2) -->
+https://github.com/user-attachments/assets/ec920b95-2258-410b-a165-b4d3517b5bf9
+
+*1-minute demo: a simple question with its SQL, a trend chart, self-correction on a misspelled place name, and a refusal.*
 
 ## Highlights
 
