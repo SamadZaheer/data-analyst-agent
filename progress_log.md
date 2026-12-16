@@ -547,3 +547,24 @@ Paste a new entry at the bottom at the end of each chat. Newest entry = where I 
 - Remote ahead of local after a web edit → `git pull` before working.
 
 **Next step:** Step 10 (part 3): add the project to the portfolio site (GitHub Pages), using `screenshot.png` and the demo video. Then the "stranger test" on the finished README.
+
+## Entry 10b — Step 10 (part 3): Portfolio + resume updated (16 Dec 2026)
+**Done:**
+- Portfolio (`index.html`, GitHub Pages) updated across every section:
+  - Hero: 3+ yrs, stats (3+ yrs / 575K records migrated / 6 live projects), new intro, title "Data Analyst & Data Scientist", meta/og descriptions.
+  - About: rewritten (Brisbane, WS Audiology, agent as proof of approach); cards incl. full work rights.
+  - Experience: WS Audiology added as current role; Zenatix/Accenture titles and bullets matched to the resume.
+  - Projects: full-width featured card for the Data Analyst AI Agent (screenshot `images/agent-screenshot.png`, Live App / Demo Video / GitHub links); Movie Recommender removed; Nashville updated to PostgreSQL + dbt.
+  - Skills: regrouped into 7 groups incl. new "AI & LLMs"; added T-SQL, SQL Server, SSMS, DuckDB, dbt, Azure, Altair, TensorFlow.
+  - Resume download saves as `Samad_Zaheer_Resume.pdf`; Resume button added to Contact.
+- Published via GitHub web upload (no local clone on this laptop): Add file → Upload files, screenshot into `images/`.
+- Resume (`samad_zaheer.docx`): Data Analyst AI Agent added as first project (97% answer accuracy, 32/33 questions); Calories Burnt Prediction removed; skills updated (T-SQL, DuckDB, Gemini API, LLM Agents; line renamed "ML, AI & Libraries").
+- Removed the leftover WSA "Restricted" sensitivity label from the resume (footer text boxes + hidden document properties).
+
+**Decisions:**
+- Kept "3+ years" (dates on the page add up to ~37–38 months; 3.5+ only from ~May 2027).
+- Portfolio can hold more projects than the resume (Calories stays on the portfolio).
+- Agent accuracy is reported as "96% dev, 6/6 holdout" on the portfolio and "97% (32/33)" on the resume: both come from the same results.
+- Export resume PDFs on a personal machine so the work laptop doesn't re-apply the label.
+
+**Next step:** "Stranger test" on the README, then Step 11: resume and interview prep (explain the agent, the loop, tool calling, guardrails, evaluation, why no framework, limitations).
