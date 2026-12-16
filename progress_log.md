@@ -526,3 +526,24 @@ Paste a new entry at the bottom at the end of each chat. Newest entry = where I 
 - Python loop variables survive the loop; defence in depth in the UI (disabled widgets + code check).
 
 **Next step:** Step 10: README (what it does, architecture diagram, how the loop works, eval results, limitations), demo video/GIF, add to portfolio site.
+
+## Entry 10a — Step 10 (parts 1–2): README + demo video (15–16 Dec 2026)
+**Done:**
+- Wrote `README.md` in layers (recruiter 30-second view first, technical detail below): title + one-liner + live link + demo video, Highlights (5 differentiators with evidence), Architecture (Mermaid diagram), How the agent loop works (worked example table: schema → SQL → answer), Evaluation (test-set table, scoring rules, results table, "what the numbers mean"), Guardrails table (layer / file / what it stops), Design decisions (choice / why / trade-off), Limitations (agent, evaluation, hosting), Data (tables, grain, caveats, CC BY 4.0 attribution), Run it locally (Windows + Mac), Project structure, Author.
+- Demo video: 1 min 18 s, recorded with Windows Snipping Tool on the local app (Do not disturb on, browser content only). Script: simple question + SQL panel → trend chart → "Toowomba" self-correction → car-brand refusal.
+- Compressed with ffmpeg (installed via winget): 80 MB raw → 4 MB at full 1920×1032, `-crf 20`, 30 fps, H.264, yuv420p, faststart, no audio.
+- Video embedded via GitHub's web editor (drag-and-drop → user-attachments link on its own line), so the video is NOT in the repo. Pulled the web edit locally (`git pull`, fast-forward).
+- Screenshot (day-of-week question: answer + table + bar chart + SQL panel, narrow window, 80% zoom) and a 1280×640 social preview (top crop) uploaded in repo Settings. Repo "About" description, website link and topics filled in.
+
+**Decisions:**
+- Every number in the README must be one I can defend (loop ≈ 130 lines, counted; eval numbers checked against results files).
+- README reports that the prompt change improved *how* answers were reached (execution accuracy 18/21 → 20/21, misleading headlines 3 → 0), not the pass rate (26/27 both times).
+- MP4 instead of GIF (smaller, sharper, works on GitHub/LinkedIn/portfolio). Raw video and large binaries stay out of Git.
+
+**Concepts learned:**
+- Layered documentation for two audiences; limitations paired with mitigations; decisions written as choice / why / trade-off.
+- Mermaid diagrams as code (GitHub renders them; VS Code preview doesn't by default).
+- Video compression: CRF, resolution, frame rate, even dimensions, pixel format, faststart; screen content compresses very well.
+- Remote ahead of local after a web edit → `git pull` before working.
+
+**Next step:** Step 10 (part 3): add the project to the portfolio site (GitHub Pages), using `screenshot.png` and the demo video. Then the "stranger test" on the finished README.
