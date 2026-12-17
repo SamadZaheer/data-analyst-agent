@@ -4,17 +4,23 @@ Ask a question about Queensland road crashes in plain English. An AI agent reads
 database schema, writes and runs SQL, checks its own results, and answers with the
 exact queries it ran and a chart.
 
+**Built with:** Python · SQL · DuckDB · Google Gemini API · Streamlit · pandas · Altair
+
+**Try asking:** "How many fatal crashes were there in 2024?" · "Show fatal crashes per year from 2015 to 2024" · "Which day of the week had the most crashes in 2024?"
+
 **▶ Live app:** <https://qld-crash-agent.streamlit.app/>  
-*Free-tier hosting: 10 questions per visit, and the app may take a moment to wake up if nobody has used it recently.*
+*Free hosting: if you see a "gone to sleep" screen, click the button to wake it (about 30 seconds).
+Some workplace networks block the app (it keeps loading); the demo video below shows the full flow.
+Limit: 10 questions per visit.*
 
 https://github.com/user-attachments/assets/ec920b95-2258-410b-a165-b4d3517b5bf9
 
-*1-minute demo: a simple question with its SQL, a trend chart, self-correction on a misspelled place name, and a refusal.*
+*80 seconds demo: a simple question with its SQL, a trend chart, self-correction on a misspelled place name, and a refusal.*
 
 ## Highlights
 
-- **Agent loop written by hand.** Built directly on the Gemini Python SDK (`google-genai`), with no agent framework, so every step of the loop is visible and testable.
-- **Evaluated with a test set.** 33 questions with hand-verified gold SQL: **26/27 (96%)** answer accuracy on the dev set, **6/6** on a holdout set that was run only once.
+- **Measured, not assumed.** Tested on 33 questions with hand-checked answers: **26/27 (96%)** correct on the development set and **6/6** on a separate test set that was run only once.
+- **Built from scratch, no agent framework.** The agent loop (~130 lines) calls Google's Gemini API directly (`google-genai`), so every step is visible and testable.
 - **Self-correcting.** SQL errors, empty results and all-NULL results go back to the model with a hint, so it can fix its query and retry.
 - **Guardrails in code, not just in the prompt.** Read-only connection, exactly one SELECT per query, file access blocked, 100-row cap, 10-step limit, and a fixed sentence when the data can't answer.
 - **Transparent.** The "Show SQL and steps" panel is built from the app's own execution log, not from the model's description of what it did.
@@ -174,6 +180,9 @@ The layers overlap on purpose (defence in depth):
   extra reasoning ability.
 - **One code path for the app and the evaluation.** `agent.py` contains no Streamlit code, and both `app.py`
   and `eval_run.py` call the same `ask()`. *Why:* the evaluation results describe the deployed app.
+- **DuckDB as the database.** *Why:* built for analytical queries, a single file with no server, a true
+  read-only mode, and a SQL parser (`extract_statements`) I could use as a guardrail. *Trade-off:* one writer
+  at a time, which doesn't matter for a read-only app.
 - **The prebuilt database is committed (20 MB).** *Why:* rebuilding it in the cloud from 213 MB of CSVs
   would mean slow cold starts and memory risk on the free tier. `load_data.py` stays the source of truth;
   the `.duckdb` file is a build artifact, committed only when the data changes.
@@ -221,7 +230,7 @@ Queensland road crash data from the **Department of Transport and Main Roads**, 
 
 | Table | Grain | Rows |
 |---|---|---|
-| `crashes` | one row per crash, 2021–June 2025 | 415,407 |
+| `crashes` | one row per crash, 2001–June 2025 | 415,407 |
 | `agg_casualties` | pre-aggregated counts of people (casualties) | 38,893 |
 | `agg_crash_factors` | pre-aggregated crash counts by factor (speed, drink driving, fatigue...) | 5,523 |
 | `agg_driver_involvement` | pre-aggregated crash counts by driver type | 22,699 |
@@ -240,7 +249,7 @@ Queensland road crash data from the **Department of Transport and Main Roads**, 
 Requires Python 3.13 (tested) and a free Gemini API key from [Google AI Studio](https://aistudio.google.com/).
 
 ```bash
-git clone https://github.com/<SamadZaheer>/data-analyst-agent.git
+git clone https://github.com/SamadZaheer/data-analyst-agent.git
 cd data-analyst-agent
 python -m venv .venv
 ```
